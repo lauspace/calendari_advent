@@ -324,24 +324,36 @@ function App() {
   }
 
   useEffect(() => {
-    if (!currentUser || isAdmin || loadingMissions) return
+    if (!currentUser || loadingMissions) return
+    const responseUsername: string = currentUser
 
     let active = true
 
     async function loadResponses() {
       try {
-        const { data: profile, error: profileError } = await supabase
+        const { data: profiles, error: profilesError } = await supabase
           .from('profiles')
-          .select('id')
-          .ilike('username', currentUser!)
-          .single()
+          .select('id, username')
 
-        if (profileError) throw profileError
+        if (profilesError) throw profilesError
 
-        const { data: submissions, error: submissionsError } = await supabase
+        const usernameById = new Map(
+          (profiles ?? []).map((profile) => [profile.id, profile.username]),
+        )
+        const currentProfile = (profiles ?? []).find(
+          (profile) => profile.username.toLowerCase() === responseUsername.toLowerCase(),
+        )
+
+        if (!isAdmin && !currentProfile) {
+          throw new Error(`No se ha encontrado el perfil de ${responseUsername}.`)
+        }
+
+        const submissionsQuery = supabase
           .from('submissions')
           .select('id, mission_id, participant_id, response_text, photo_path, submitted_at')
-          .eq('participant_id', profile.id)
+        const { data: submissions, error: submissionsError } = isAdmin
+          ? await submissionsQuery
+          : await submissionsQuery.eq('participant_id', currentProfile!.id)
 
         if (submissionsError) throw submissionsError
 
@@ -355,6 +367,14 @@ function App() {
           )
 
           if (!mission) continue
+
+          const username = usernameById.get(submission.participant_id)
+
+          if (!username) {
+            throw new Error(
+              `No se ha encontrado el perfil de la respuesta ${submission.id}.`,
+            )
+          }
 
           let photoUrl: string | null = null
 
@@ -375,10 +395,10 @@ function App() {
 
           }
 
-          const key = getSubmissionKey(currentUser!, mission.id)
+          const key = getSubmissionKey(username, mission.id)
 
           responsesByKey[key] = {
-            username: currentUser!,
+            username,
             missionId: mission.id,
             day: mission.day,
             text: submission.response_text ?? '',
@@ -389,12 +409,7 @@ function App() {
 
         if (!active) return
 
-        console.log('Respuestas recuperadas:', responsesByKey)
-
-        setResponses((previous) => ({
-          ...previous,
-          ...responsesByKey,
-        }))
+        setResponses(responsesByKey)
 
         const submissionIds = (submissions ?? []).map((submission) => submission.id)
 
@@ -414,11 +429,12 @@ function App() {
             const mission = missions.find(
               (item) => item.id === submission.mission_id,
             )
+            const username = usernameById.get(submission.participant_id)
 
-            if (mission) {
+            if (mission && username) {
               submissionKeyById.set(
                 submission.id,
-                getSubmissionKey(currentUser!, mission.id),
+                getSubmissionKey(username, mission.id),
               )
             }
           }
@@ -435,13 +451,17 @@ function App() {
             }
           }
 
-          setEvaluations((previous) => ({
-            ...previous,
-            ...evaluationsByKey,
-          }))
+          setEvaluations(evaluationsByKey)
+        } else {
+          setEvaluations({})
         }
       } catch (error) {
         console.error('Error al cargar las respuestas y sus evaluaciones:', error)
+        const message = error instanceof Error ? error.message : String(error)
+        setNotice(tr(
+          `No se han podido cargar las respuestas: ${message}`,
+          `No s’han pogut carregar les respostes: ${message}`,
+        ))
       }
     }
 
@@ -450,7 +470,7 @@ function App() {
     return () => {
       active = false
     }
-  }, [currentUser, isAdmin, loadingMissions, missions])
+  }, [currentUser, isAdmin, loadingMissions, missions, tr])
 
   function getSubmissionKey(username: string, missionId: string) {
     return `${username}-${missionId}`
@@ -562,6 +582,8 @@ function App() {
       )
     }
 
+    setResponses({})
+    setEvaluations({})
     setCurrentUser(profile.username)
     setLoadingTestSettings(true)
     setLoadingMissions(true)
@@ -580,6 +602,8 @@ function App() {
       return
     }
 
+    setResponses({})
+    setEvaluations({})
     setCurrentUser(null)
     setLoadingTestSettings(true)
     setSelectedDay(null)
