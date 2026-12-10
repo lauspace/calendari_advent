@@ -1533,7 +1533,14 @@ function App() {
         0,
       )
       : 0
-    return { ...house, status, stars, isCurrentDay: house.day === currentCalendarDay }
+    return {
+      ...house,
+      status,
+      stars,
+      isCurrentDay: house.day === currentCalendarDay,
+      isAvailableByDate: currentCalendarDay !== null && house.day <= currentCalendarDay,
+      isAnswered: status === 'submitted' || status === 'evaluated',
+    }
   })
   const litHouses = houseStates
     .filter((house) => house.status !== 'locked')
@@ -1598,7 +1605,16 @@ function App() {
                 onClick={() => openMission(house.day)}
                 disabled={house.status === 'locked'}
                 aria-label={tr(`Día ${house.day}: ${stateLabel}`, `Dia ${house.day}: ${stateLabel}`)}
-              />
+              >
+                {house.isAvailableByDate && (
+                  <span
+                    className={`map-house-bauble map-house-bauble--${house.isCurrentDay ? 'today' : house.isAnswered ? 'answered' : 'unanswered'}`}
+                    aria-hidden="true"
+                  >
+                    {house.day}
+                  </span>
+                )}
+              </button>
             )
           })}
         </div>

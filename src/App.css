@@ -2143,6 +2143,49 @@ font-size: 0.73rem;
   outline-offset: 2px;
 }
 
+.map-house-bauble {
+  position: absolute;
+  top: calc(50% - 3.3vw);
+  left: 50%;
+  display: grid;
+  width: clamp(22px, 2.8vw, 36px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  color: #fffdf7;
+  font-size: clamp(0.7rem, 1.2vw, 0.95rem);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 3px 8px rgba(30, 38, 31, 0.35), inset -3px -4px 6px rgba(0, 0, 0, 0.18);
+  transform: translate(-50%, -50%);
+}
+
+.map-house-bauble::before {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 8px;
+  height: 5px;
+  border-radius: 2px 2px 0 0;
+  background: #d7c292;
+  content: '';
+  transform: translateX(-50%);
+}
+
+.map-house-bauble--today {
+  background: radial-gradient(circle at 32% 26%, #fff4bd 0 8%, #edc45b 32%, #ad741c 100%);
+}
+
+.map-house-bauble--answered {
+  background: radial-gradient(circle at 32% 26%, #d2f0c4 0 8%, #4f9b61 32%, #24643d 100%);
+}
+
+.map-house-bauble--unanswered {
+  background: radial-gradient(circle at 32% 26%, #ffd1c2 0 8%, #d64d48 32%, #922b32 100%);
+}
+
 @media (max-width: 760px) {
   .village-scene.village-scene--map {
     display: block;
