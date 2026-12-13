@@ -11,7 +11,7 @@ import './App.css'
 import { supabase } from './lib/supabase'
 
 type HouseStatus = 'locked' | 'available' | 'submitted' | 'evaluated'
-type AdminTab = 'missions' | 'submissions'
+type AdminTab = 'missions' | 'submissions' | 'stars'
 type Submission = {
   username: string
   missionId: string
@@ -1260,6 +1260,21 @@ function App() {
       if (adminFilter === 'evaluated') return Boolean(evaluations[key])
       return true
     })
+    const participantStarTotals = PARTICIPANTS.map((participant) => {
+      const evaluatedSubmissions = allSubmissions.filter(
+        ([key, submission]) =>
+          submission.username.toLowerCase() === participant.id && evaluations[key],
+      )
+
+      return {
+        ...participant,
+        stars: evaluatedSubmissions.reduce(
+          (total, [key]) => total + evaluations[key].stars,
+          0,
+        ),
+        evaluatedCount: evaluatedSubmissions.length,
+      }
+    })
 
     return (
       <main className="admin-app">
@@ -1278,6 +1293,9 @@ function App() {
           </button>
           <button type="button" className={adminTab === 'submissions' ? 'is-active' : ''} onClick={() => { setAdminTab('submissions'); setEditingMission(null) }}>
             {tr('Respuestas', 'Respostes')} <span>{allSubmissions.length}</span>
+          </button>
+          <button type="button" className={adminTab === 'stars' ? 'is-active' : ''} onClick={() => { setAdminTab('stars'); setEditingMission(null) }}>
+            {tr('Estrellas', 'Estrelles')}
           </button>
         </nav>
 
@@ -1503,6 +1521,35 @@ function App() {
               </section>
             )}
           </>
+        )}
+
+        {adminTab === 'stars' && (
+          <section className="participant-stars">
+            <div className="manager-heading">
+              <div>
+                <h2>{tr('Estrellas por persona', 'Estrelles per persona')}</h2>
+                <p>{tr('Total de estrellas obtenidas en las misiones evaluadas.', 'Total d’estrelles obtingudes a les missions avaluades.')}</p>
+              </div>
+            </div>
+            <div className="participant-stars__list">
+              {participantStarTotals.map((participant) => (
+                <article className="participant-stars__card" key={participant.id}>
+                  <h3>{participant.label}</h3>
+                  <p className="participant-stars__total">
+                    <span aria-hidden="true">⭐</span>
+                    <strong>{participant.stars}</strong>
+                    <span>{tr('estrellas', 'estrelles')}</span>
+                  </p>
+                  <p className="participant-stars__count">
+                    {tr(
+                      `${participant.evaluatedCount} misiones evaluadas`,
+                      `${participant.evaluatedCount} missions avaluades`,
+                    )}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
         )}
       </main>
     )
